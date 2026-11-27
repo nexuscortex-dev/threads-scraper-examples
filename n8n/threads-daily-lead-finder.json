@@ -1,18 +1,57 @@
 {
-  "name": "Threads Daily Lead Finder (No Login) to Google Sheets",
+  "name": "Log and alert daily Threads service leads to Google Sheets and Slack with Apify",
   "nodes": [
     {
       "parameters": {
-        "content": "## Threads Daily Lead Finder (No Login)\n\nFinds public Threads posts where people ask for a service (e.g. `looking for a photographer`, `need a web designer`), filters out seller ads before you pay, and delivers only new leads each day using `monitorName`.\n\n### Setup (2 minutes)\n1. Create a free Apify account ($5/mo free credit ≈ 2,500 leads): https://apify.com/nexuscortex/threads-search-scraper?utm_source=n8n&utm_medium=template-leads\n2. In **Search Threads Leads**, add a Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) or swap this node for the official `@apify/n8n-nodes-apify` node (`nexuscortex/threads-search-scraper`).\n3. Edit `searchQueries` to match the service you sell.\n4. Connect your Google Sheet in **Append Lead to Sheet** (columns: `createdAt`, `username`, `text`, `url`, `requestSignal`, `likeCount`, `replyCount`, `searchQuery`).",
+        "content": "## Threads Daily Lead Finder (No Login)\n\nAutomatically discovers public Threads posts where people are asking for a service (e.g. `looking for a photographer`, `need a web designer`), filters out seller self-promotion before you pay, prioritizes low-competition leads, alerts Slack on high-priority matches, and logs every new lead to Google Sheets.\n\n### Quick Setup (3 minutes)\n1. Get a free Apify API token ($5/mo free credit ≈ 2,500 leads): https://apify.com/nexuscortex/threads-search-scraper?utm_source=n8n&utm_medium=template-leads\n2. In **Search Threads Leads (Apify)**, add an HTTP Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`).\n3. Edit the keywords and `monitorName` in **Set Search Config**.\n4. Connect Google Sheets in **Append Lead to Sheet** (and optionally Slack in **Notify High-Priority Lead**).",
         "height": 340,
-        "width": 440,
+        "width": 520,
         "color": 4
       },
-      "id": "sticky-setup-leads",
-      "name": "Setup Guide",
+      "id": "sticky-overview",
+      "name": "Overview & Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [180, -140]
+      "position": [60, -180]
+    },
+    {
+      "parameters": {
+        "content": "### Step 1: Configure & Fetch\nEdit your target phrases once in **Set Search Config**. `onlyRequests: true` removes seller ads server-side before charging, and `monitorName` deduplicates across daily runs.",
+        "height": 170,
+        "width": 440,
+        "color": 5
+      },
+      "id": "sticky-step1",
+      "name": "Step 1 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [280, 420]
+    },
+    {
+      "parameters": {
+        "content": "### Step 2: Filter & Prioritize\nDrops non-post rows, then scores each lead: posts with `<= 3` replies get **High** priority (low competition, reply fast) and route to Slack.",
+        "height": 170,
+        "width": 440,
+        "color": 6
+      },
+      "id": "sticky-step2",
+      "name": "Step 2 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [800, 420]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3: Alert & Log\nHigh-priority leads trigger an instant Slack message before being logged alongside all leads in Google Sheets.",
+        "height": 170,
+        "width": 420,
+        "color": 3
+      },
+      "id": "sticky-step3",
+      "name": "Step 3 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1320, 420]
     },
     {
       "parameters": {
@@ -30,7 +69,51 @@
       "name": "Every Day at 9 AM",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 260]
+      "position": [80, 220]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-queries",
+              "name": "searchQueries",
+              "value": "={{ [\"looking for a photographer\", \"need a photographer\", \"recommend a photographer\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "cfg-datefrom",
+              "name": "dateFrom",
+              "value": "24 hours",
+              "type": "string"
+            },
+            {
+              "id": "cfg-monitor",
+              "name": "monitorName",
+              "value": "n8n-daily-leads",
+              "type": "string"
+            },
+            {
+              "id": "cfg-maxitems",
+              "name": "maxItems",
+              "value": 60,
+              "type": "number"
+            },
+            {
+              "id": "cfg-max-replies",
+              "name": "highPriorityMaxReplies",
+              "value": 3,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-search-config",
+      "name": "Set Search Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [320, 220]
     },
     {
       "parameters": {
@@ -40,16 +123,16 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"searchQueries\": [\n    \"looking for a photographer\",\n    \"need a photographer\",\n    \"recommend a photographer\"\n  ],\n  \"onlyRequests\": true,\n  \"sort\": \"recent\",\n  \"dateFrom\": \"24 hours\",\n  \"monitorName\": \"n8n-daily-leads\",\n  \"maxPostsPerQuery\": 30,\n  \"maxItems\": 60\n}",
+        "jsonBody": "={{ JSON.stringify({ searchQueries: $json.searchQueries, onlyRequests: true, sort: 'recent', dateFrom: $json.dateFrom, monitorName: $json.monitorName, maxPostsPerQuery: 30, maxItems: $json.maxItems }) }}",
         "options": {
           "timeout": 240000
         }
       },
       "id": "http-apify-leads",
-      "name": "Search Threads Leads",
+      "name": "Search Threads Leads (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 260]
+      "position": [560, 220]
     },
     {
       "parameters": {
@@ -78,6 +161,15 @@
                 "type": "string",
                 "operation": "notEmpty"
               }
+            },
+            {
+              "id": "cond-has-text",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
             }
           ],
           "combinator": "and"
@@ -85,17 +177,74 @@
         "options": {}
       },
       "id": "filter-leads-posts",
-      "name": "Keep Valid Leads",
+      "name": "Keep Valid Lead Posts",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
-      "position": [740, 260]
+      "position": [800, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "const maxReplies = $('Set Search Config').first().json.highPriorityMaxReplies ?? 3;\n\nreturn $input.all().map(({ json }) => {\n  const replies = Number(json.replyCount ?? 0);\n  const likes = Number(json.likeCount ?? 0);\n  const isFreshLowCompetition = replies <= maxReplies;\n  const priority = isFreshLowCompetition ? 'High' : (replies <= 10 ? 'Medium' : 'Normal');\n  const cleanText = String(json.text || '').replace(/\\s+/g, ' ').trim();\n\n  return {\n    json: {\n      priority,\n      createdAt: json.createdAt || '',\n      username: json.username || '',\n      text: cleanText,\n      snippet: cleanText.length > 180 ? cleanText.slice(0, 177) + '...' : cleanText,\n      url: json.url || '',\n      requestSignal: json.requestSignal || '',\n      likeCount: likes,\n      replyCount: replies,\n      searchQuery: json.searchQuery || '',\n      isContextLead: Boolean(json.isSearchContext),\n    },\n  };\n});"
+      },
+      "id": "code-score-leads",
+      "name": "Score & Format Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1040, 220]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-high-priority",
+              "leftValue": "={{ $json.priority }}",
+              "rightValue": "High",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-high-priority",
+      "name": "Is High-Priority Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1280, 220]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "text": "={{ `🧵 *New High-Priority Threads Lead* (@${$json.username})\\n*Signal:* ${$json.requestSignal} · *Replies:* ${$json.replyCount}\\n>${$json.snippet}\\n${$json.url}` }}",
+        "otherOptions": {}
+      },
+      "id": "slack-alert-lead",
+      "name": "Notify High-Priority Lead (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1520, 120]
     },
     {
       "parameters": {
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "value": "YOUR_SPREADSHEET_ID",
+          "value": "",
           "mode": "id"
         },
         "sheetName": {
@@ -106,6 +255,7 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
+            "priority": "={{ $json.priority }}",
             "createdAt": "={{ $json.createdAt }}",
             "username": "={{ $json.username }}",
             "text": "={{ $json.text }}",
@@ -119,10 +269,10 @@
         "options": {}
       },
       "id": "sheets-append-leads",
-      "name": "Append Lead to Sheet",
+      "name": "Append Lead to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [1000, 260]
+      "position": [1280, 340]
     }
   ],
   "connections": {
@@ -130,33 +280,72 @@
       "main": [
         [
           {
-            "node": "Search Threads Leads",
+            "node": "Set Search Config",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Search Threads Leads": {
+    "Set Search Config": {
       "main": [
         [
           {
-            "node": "Keep Valid Leads",
+            "node": "Search Threads Leads (Apify)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Keep Valid Leads": {
+    "Search Threads Leads (Apify)": {
       "main": [
         [
           {
-            "node": "Append Lead to Sheet",
+            "node": "Keep Valid Lead Posts",
             "type": "main",
             "index": 0
           }
         ]
+      ]
+    },
+    "Keep Valid Lead Posts": {
+      "main": [
+        [
+          {
+            "node": "Score & Format Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score & Format Lead": {
+      "main": [
+        [
+          {
+            "node": "Is High-Priority Lead?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append Lead to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is High-Priority Lead?": {
+      "main": [
+        [
+          {
+            "node": "Notify High-Priority Lead (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
       ]
     }
   },

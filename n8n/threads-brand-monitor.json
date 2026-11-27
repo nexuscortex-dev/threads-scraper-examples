@@ -1,0 +1,162 @@
+{
+  "name": "Threads Daily Brand & Competitor Mention Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Threads Daily Brand Monitor (Deduplicated)\n\nMonitors Threads for new mentions of your brand or competitors every 24 hours. `monitorName` stores delivered post IDs in your Apify account so you never see or pay for the same post twice.\n\n### Setup\n1. Actor page: https://apify.com/nexuscortex/threads-search-scraper?utm_source=n8n&utm_medium=template-monitor\n2. Add a Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) in **Fetch New Mentions**.\n3. Replace `searchQueries` with your brand/competitor names (optional: set `languages`, `excludeKeywords`, or `minLikes` — filtered posts are not charged).\n4. Connect your Google Sheet or replace the last node with Slack / Telegram.",
+        "height": 300,
+        "width": 440,
+        "color": 5
+      },
+      "id": "sticky-setup-monitor",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, -110]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "trigger-daily-monitor",
+      "name": "Every Day at 8 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/nexuscortex~threads-search-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"searchQueries\": [\"your brand\", \"competitor name\"],\n  \"sort\": \"recent\",\n  \"dateFrom\": \"24 hours\",\n  \"monitorName\": \"n8n-brand-watch\",\n  \"excludeKeywords\": [\"giveaway\", \"#ad\"],\n  \"maxPostsPerQuery\": 100,\n  \"maxItems\": 200\n}",
+        "options": {
+          "timeout": 240000
+        }
+      },
+      "id": "http-apify-monitor",
+      "name": "Fetch New Mentions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 260]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-monitor-post",
+              "leftValue": "={{ $json.type }}",
+              "rightValue": "post",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "filter-monitor-posts",
+      "name": "Keep Post Rows",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [740, 260]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Mentions",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "createdAt": "={{ $json.createdAt }}",
+            "searchQuery": "={{ $json.searchQuery }}",
+            "username": "={{ $json.username }}",
+            "text": "={{ $json.text }}",
+            "likeCount": "={{ $json.likeCount }}",
+            "replyCount": "={{ $json.replyCount }}",
+            "repostCount": "={{ $json.repostCount }}",
+            "language": "={{ $json.language }}",
+            "url": "={{ $json.url }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "sheets-append-mentions",
+      "name": "Append Mention to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1000, 260]
+    }
+  ],
+  "connections": {
+    "Every Day at 8 AM": {
+      "main": [
+        [
+          {
+            "node": "Fetch New Mentions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch New Mentions": {
+      "main": [
+        [
+          {
+            "node": "Keep Post Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Post Rows": {
+      "main": [
+        [
+          {
+            "node": "Append Mention to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

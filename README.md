@@ -1,8 +1,8 @@
 # Threads Scraper Examples
 
-Ready-to-run Python examples for scraping [Threads](https://www.threads.com) posts, replies and profiles — no Threads login, no Meta developer app, no App Review.
+Ready-to-run Python examples, n8n workflows and MCP setup for scraping [Threads](https://www.threads.com) posts, replies and profiles — no Threads login, no Meta developer app, no App Review.
 
-The examples use the [Threads Search Scraper](https://apify.com/nexuscortex/threads-search-scraper) and [Threads Replies Scraper](https://apify.com/nexuscortex/threads-replies-scraper) actors on Apify, which read the same public pages Threads shows to logged-out visitors. They are pay-per-result ($1–2 per 1,000 rows, filtered and duplicate rows are free), and Apify's free plan includes $5 of usage every month, so every example here runs within the free tier.
+The examples use the [Threads Search Scraper](https://apify.com/nexuscortex/threads-search-scraper?utm_source=github&utm_medium=threads-scraper-examples) and [Threads Replies Scraper](https://apify.com/nexuscortex/threads-replies-scraper?utm_source=github&utm_medium=threads-scraper-examples) actors on Apify, which read the same public pages Threads shows to logged-out visitors. They are pay-per-result ($1–2 per 1,000 rows, filtered and duplicate rows are free), and Apify's free plan includes $5 of usage every month, so every example here runs within the free tier.
 
 ## What you can do
 
@@ -34,12 +34,43 @@ Each script has an edit-me block at the top for keywords, limits and output file
 
 Every use case also exists as a ready-filled task you run with clicks — same scrapers, same price, no Python:
 
-- [Search Threads posts by keyword](https://apify.com/nexuscortex/threads-search-scraper/examples/threads-keyword-search-latest-posts)
-- [Monitor brand mentions on Threads](https://apify.com/nexuscortex/threads-search-scraper/examples/monitor-brand-mentions-on-threads)
-- [Find clients on Threads](https://apify.com/nexuscortex/threads-search-scraper/examples/find-clients-on-threads)
-- [Scrape Threads post comments](https://apify.com/nexuscortex/threads-replies-scraper/examples/scrape-threads-post-comments)
+- [Search Threads posts by keyword](https://apify.com/nexuscortex/threads-search-scraper/examples/threads-keyword-search-latest-posts?utm_source=github&utm_medium=threads-scraper-examples)
+- [Monitor brand mentions on Threads](https://apify.com/nexuscortex/threads-search-scraper/examples/monitor-brand-mentions-on-threads?utm_source=github&utm_medium=threads-scraper-examples)
+- [Find clients on Threads](https://apify.com/nexuscortex/threads-search-scraper/examples/find-clients-on-threads?utm_source=github&utm_medium=threads-scraper-examples)
+- [Scrape Threads post comments](https://apify.com/nexuscortex/threads-replies-scraper/examples/scrape-threads-post-comments?utm_source=github&utm_medium=threads-scraper-examples)
 
 Open one, click **Try for free**, adjust the keywords, **Save & start**. Apify's Schedules run them daily, and integrations deliver rows to Google Sheets, Slack, Make or Zapier without code.
+
+## n8n workflows (1-click import)
+
+Ready-to-import JSON workflows live in [`n8n/`](n8n/). They use n8n's built-in **HTTP Request** node so they work on both n8n Cloud and self-hosted n8n without installing community packages (you can also swap it for the official `@apify/n8n-nodes-apify` node):
+
+| Workflow | What it does | File |
+| --- | --- | --- |
+| Daily Lead Finder | Finds new posts asking for your service (`onlyRequests: true`), drops seller ads before charging, deduplicates with `monitorName`, appends to Google Sheets | [`n8n/threads-daily-lead-finder.json`](n8n/threads-daily-lead-finder.json) |
+| Daily Brand Monitor | Tracks new brand/competitor mentions every 24h without duplicates, appends to Google Sheets | [`n8n/threads-brand-monitor.json`](n8n/threads-brand-monitor.json) |
+| Niche Accounts & Bio Contacts | Finds up to 50–100 accounts for a niche with follower counts and public bio emails/phones | [`n8n/threads-niche-bio-contacts.json`](n8n/threads-niche-bio-contacts.json) |
+
+Import in n8n via **Workflows > Import from File**, attach a Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`), and edit `searchQueries` plus your Google Sheet ID.
+
+## Use with AI agents (MCP)
+
+Connect Claude, Cursor, VS Code or any MCP client directly to the [Apify MCP server](https://docs.apify.com/platform/integrations/mcp):
+
+```
+https://mcp.apify.com?tools=nexuscortex/threads-search-scraper
+```
+
+In Claude Code:
+
+```bash
+claude mcp add --transport http apify "https://mcp.apify.com?tools=nexuscortex/threads-search-scraper"
+```
+
+Example prompts:
+- *"Find Threads posts from the last 3 days where someone is looking for a freelance video editor, excluding seller ads."*
+- *"Monitor mentions of Notion on Threads from the last 24 hours and group the main complaints."*
+- *"Rank the top 20 Threads accounts posting about specialty coffee this week with their follower counts."*
 
 ## Why not the official Threads API?
 
@@ -72,9 +103,9 @@ Step-by-step versions of these examples, with measured timings and output sample
 
 ## Links
 
-- [Threads Search Scraper](https://apify.com/nexuscortex/threads-search-scraper) — posts and profiles by keyword — $2.00 per 1,000 results
-- [Threads Replies Scraper](https://apify.com/nexuscortex/threads-replies-scraper) — comments of posts and profiles — $1.00 per 1,000 results
-- [Threads Scraper](https://apify.com/nexuscortex/threads-scraper) — all posts of specific accounts — $2.00 per 1,000 results
+- [Threads Search Scraper](https://apify.com/nexuscortex/threads-search-scraper?utm_source=github&utm_medium=threads-scraper-examples) — posts and profiles by keyword — $2.00 per 1,000 results
+- [Threads Replies Scraper](https://apify.com/nexuscortex/threads-replies-scraper?utm_source=github&utm_medium=threads-scraper-examples) — comments of posts and profiles — $1.00 per 1,000 results
+- [Threads Scraper](https://apify.com/nexuscortex/threads-scraper?utm_source=github&utm_medium=threads-scraper-examples) — all posts of specific accounts — $2.00 per 1,000 results
 
 Something not working, or a field missing? Open an issue here or on the actor's page.
 

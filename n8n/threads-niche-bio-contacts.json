@@ -1,0 +1,151 @@
+{
+  "name": "Threads Niche Accounts & Public Bio Contacts Finder",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Threads Niche Accounts & Public Bio Contacts\n\nFinds up to 100 public Threads accounts matching a niche keyword, plus their follower count, bio links, and any email/phone the owner published in their own public bio.\n\n### Setup & Compliance\n1. Actor page: https://apify.com/nexuscortex/threads-search-scraper?utm_source=n8n&utm_medium=template-contacts\n2. Add a Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) in **Find Niche Accounts**.\n3. Change `searchQueries` to your target niche (e.g. `wedding photographer`, `skincare creator`).\n4. **Personal data notice**: Bio emails and phone numbers are personal data under GDPR/CCPA. Use only with a lawful basis, honor opt-outs, and never send unsolicited bulk messages.",
+        "height": 320,
+        "width": 440,
+        "color": 6
+      },
+      "id": "sticky-setup-contacts",
+      "name": "Setup & Compliance",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, -120]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manual-contacts",
+      "name": "When clicking Execute Workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/nexuscortex~threads-search-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"searchQueries\": [\"wedding photographer\"],\n  \"searchProfiles\": true,\n  \"maxProfilesPerQuery\": 50,\n  \"enrichProfiles\": true,\n  \"extractContacts\": true,\n  \"sort\": \"recent\",\n  \"maxPostsPerQuery\": 1,\n  \"maxItems\": 60\n}",
+        "options": {
+          "timeout": 240000
+        }
+      },
+      "id": "http-apify-contacts",
+      "name": "Find Niche Accounts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 260]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-profile",
+              "leftValue": "={{ $json.type }}",
+              "rightValue": "profile",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "filter-profiles",
+      "name": "Keep Profile Rows",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [740, 260]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Profiles",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "username": "={{ $json.username }}",
+            "fullName": "={{ $json.fullName }}",
+            "followerCount": "={{ $json.followerCount }}",
+            "emails": "={{ ($json.emails || []).join(', ') }}",
+            "phones": "={{ ($json.phones || []).join(', ') }}",
+            "biography": "={{ $json.biography }}",
+            "url": "={{ $json.url }}",
+            "searchQuery": "={{ $json.searchQuery }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "sheets-append-profiles",
+      "name": "Append Profile to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1000, 260]
+    }
+  ],
+  "connections": {
+    "When clicking Execute Workflow": {
+      "main": [
+        [
+          {
+            "node": "Find Niche Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Niche Accounts": {
+      "main": [
+        [
+          {
+            "node": "Keep Profile Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Profile Rows": {
+      "main": [
+        [
+          {
+            "node": "Append Profile to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

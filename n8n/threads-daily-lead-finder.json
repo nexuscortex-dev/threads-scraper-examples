@@ -1,0 +1,170 @@
+{
+  "name": "Threads Daily Lead Finder (No Login) to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Threads Daily Lead Finder (No Login)\n\nFinds public Threads posts where people ask for a service (e.g. `looking for a photographer`, `need a web designer`), filters out seller ads before you pay, and delivers only new leads each day using `monitorName`.\n\n### Setup (2 minutes)\n1. Create a free Apify account ($5/mo free credit ≈ 2,500 leads): https://apify.com/nexuscortex/threads-search-scraper?utm_source=n8n&utm_medium=template-leads\n2. In **Search Threads Leads**, add a Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) or swap this node for the official `@apify/n8n-nodes-apify` node (`nexuscortex/threads-search-scraper`).\n3. Edit `searchQueries` to match the service you sell.\n4. Connect your Google Sheet in **Append Lead to Sheet** (columns: `createdAt`, `username`, `text`, `url`, `requestSignal`, `likeCount`, `replyCount`, `searchQuery`).",
+        "height": 340,
+        "width": 440,
+        "color": 4
+      },
+      "id": "sticky-setup-leads",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, -140]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "trigger-daily-leads",
+      "name": "Every Day at 9 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/nexuscortex~threads-search-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"searchQueries\": [\n    \"looking for a photographer\",\n    \"need a photographer\",\n    \"recommend a photographer\"\n  ],\n  \"onlyRequests\": true,\n  \"sort\": \"recent\",\n  \"dateFrom\": \"24 hours\",\n  \"monitorName\": \"n8n-daily-leads\",\n  \"maxPostsPerQuery\": 30,\n  \"maxItems\": 60\n}",
+        "options": {
+          "timeout": 240000
+        }
+      },
+      "id": "http-apify-leads",
+      "name": "Search Threads Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 260]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-post",
+              "leftValue": "={{ $json.type }}",
+              "rightValue": "post",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-has-url",
+              "leftValue": "={{ $json.url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "filter-leads-posts",
+      "name": "Keep Valid Leads",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [740, 260]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "createdAt": "={{ $json.createdAt }}",
+            "username": "={{ $json.username }}",
+            "text": "={{ $json.text }}",
+            "url": "={{ $json.url }}",
+            "requestSignal": "={{ $json.requestSignal }}",
+            "likeCount": "={{ $json.likeCount }}",
+            "replyCount": "={{ $json.replyCount }}",
+            "searchQuery": "={{ $json.searchQuery }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "sheets-append-leads",
+      "name": "Append Lead to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1000, 260]
+    }
+  ],
+  "connections": {
+    "Every Day at 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Search Threads Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Threads Leads": {
+      "main": [
+        [
+          {
+            "node": "Keep Valid Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Valid Leads": {
+      "main": [
+        [
+          {
+            "node": "Append Lead to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

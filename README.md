@@ -47,11 +47,11 @@ Ready-to-import JSON workflows live in [`n8n/`](n8n/). They use n8n's built-in *
 
 | Workflow | What it does | File |
 | --- | --- | --- |
-| Daily Lead Finder | Finds new posts asking for your service (`onlyRequests: true`), drops seller ads before charging, deduplicates with `monitorName`, appends to Google Sheets | [`n8n/threads-daily-lead-finder.json`](n8n/threads-daily-lead-finder.json) |
+| Daily AI Lead Finder | Reads queries from Google Sheets `Config`, fetches new buyer requests (`onlyRequests: true`, `monitorName`), scores intent 1–10 and drafts replies with OpenAI, upserts to Google Sheets, sends Slack hot-lead alerts & daily digest | [`n8n/threads-daily-lead-finder.json`](n8n/threads-daily-lead-finder.json) |
 | Daily Brand Monitor | Tracks new brand/competitor mentions every 24h without duplicates, appends to Google Sheets | [`n8n/threads-brand-monitor.json`](n8n/threads-brand-monitor.json) |
 | Niche Accounts & Bio Contacts | Finds up to 50–100 accounts for a niche with follower counts and public bio emails/phones | [`n8n/threads-niche-bio-contacts.json`](n8n/threads-niche-bio-contacts.json) |
 
-Import in n8n via **Workflows > Import from File**, attach a Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`), and edit `searchQueries` plus your Google Sheet ID.
+Import in n8n via **Workflows > Import from File**, attach a Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`), connect Google Sheets (plus OpenAI and Slack for the AI Lead Finder), and configure your keywords.
 
 ## Use with AI agents (MCP)
 

@@ -1,57 +1,85 @@
 {
-  "name": "Log and alert daily Threads service leads to Google Sheets and Slack with Apify",
+  "name": "Qualify daily Threads service leads with Apify, OpenAI, Google Sheets and Slack",
   "nodes": [
     {
       "parameters": {
-        "content": "## Threads Daily Lead Finder (No Login)\n\nAutomatically discovers public Threads posts where people are asking for a service (e.g. `looking for a photographer`, `need a web designer`), filters out seller self-promotion before you pay, prioritizes low-competition leads, alerts Slack on high-priority matches, and logs every new lead to Google Sheets.\n\n### Quick Setup (3 minutes)\n1. Get a free Apify API token ($5/mo free credit ≈ 2,500 leads): https://apify.com/nexuscortex/threads-search-scraper?utm_source=n8n&utm_medium=template-leads\n2. In **Search Threads Leads (Apify)**, add an HTTP Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`).\n3. Edit the keywords and `monitorName` in **Set Search Config**.\n4. Connect Google Sheets in **Append Lead to Sheet** (and optionally Slack in **Notify High-Priority Lead**).",
-        "height": 340,
+        "content": "## Threads AI Lead Finder & Reply Drafter (No Login)\n\n### How it works\nEvery morning, this workflow reads active buyer-intent phrases and your service description from a Google Sheets `Config` tab, then calls the Apify **Threads Search Scraper** with `onlyRequests: true` and `monitorName` so seller self-promotion and previously delivered posts are filtered out before billing. Each new post is enriched with author profile context, scored 1–10 by OpenAI with structured output, and paired with a concise, non-salesy draft reply. Qualified leads are upserted into Google Sheets by URL (preventing duplicates), high-intent low-competition leads (`score >= 8`, `replies <= 3`) trigger an instant Slack card with the draft reply, and a daily digest summarizes every run. API or config errors route to a dedicated Slack alert branch.\n\n### Setup\n1. Get a free Apify API token ($5/mo free credit ≈ 2,500 leads): https://apify.com/nexuscortex/threads-search-scraper?utm_source=n8n&utm_medium=template-leads\n2. Add an HTTP Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) in **Fetch New Threads Leads (Apify)**.\n3. Connect Google Sheets (`Config` and `Leads` tabs), OpenAI, and Slack credentials.\n4. Click **Test Run Manually** to verify before activating the daily schedule.\n\n### Customization\nSwap OpenAI for Gemini or Claude, adjust the hot-lead threshold in **Is Hot Lead?**, or replace Slack with email/CRM nodes.\n\n@[youtube](AioqVdIoXJY)",
+        "height": 760,
         "width": 520,
-        "color": 4
+        "color": 1
       },
       "id": "sticky-overview",
       "name": "Overview & Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [60, -180]
+      "position": [
+        -520,
+        120
+      ]
     },
     {
       "parameters": {
-        "content": "### Step 1: Configure & Fetch\nEdit your target phrases once in **Set Search Config**. `onlyRequests: true` removes seller ads server-side before charging, and `monitorName` deduplicates across daily runs.",
-        "height": 170,
-        "width": 440,
-        "color": 5
+        "content": "## 1. Schedule & Config (Google Sheets)\nRuns daily at 9 AM or on demand. Reads enabled rows from the `Config` tab (`query`, `monitorName`, `serviceOffer`, `enabled`) and alerts Slack if no active queries are found.",
+        "height": 580,
+        "width": 940,
+        "color": 7
       },
-      "id": "sticky-step1",
-      "name": "Step 1 Note",
+      "id": "sticky-stage-1",
+      "name": "Stage 1: Schedule & Config",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [280, 420]
+      "position": [
+        20,
+        120
+      ]
     },
     {
       "parameters": {
-        "content": "### Step 2: Filter & Prioritize\nDrops non-post rows, then scores each lead: posts with `<= 3` replies get **High** priority (low competition, reply fast) and route to Slack.",
-        "height": 170,
-        "width": 440,
-        "color": 6
+        "content": "## 2. Scrape & Guardrails (Apify)\nFetches only new request posts via `onlyRequests: true`, `broadenEmptyQueries: true`, `includeAuthorProfile: true`, and `monitorName` dedup. API errors route to Slack; quiet days exit cleanly.",
+        "height": 580,
+        "width": 720,
+        "color": 7
       },
-      "id": "sticky-step2",
-      "name": "Step 2 Note",
+      "id": "sticky-stage-2",
+      "name": "Stage 2: Scrape & Guardrails",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [800, 420]
+      "position": [
+        1000,
+        120
+      ]
     },
     {
       "parameters": {
-        "content": "### Step 3: Alert & Log\nHigh-priority leads trigger an instant Slack message before being logged alongside all leads in Google Sheets.",
-        "height": 170,
-        "width": 420,
-        "color": 3
+        "content": "## 3. AI Qualification & Reply Drafting\nScores each lead 1–10 with OpenAI + Structured Output Parser, extracts buyer need/budget, and drafts a natural reply. If AI fails on a row, rule-based fallback keeps the pipeline running.",
+        "height": 640,
+        "width": 780,
+        "color": 7
       },
-      "id": "sticky-step3",
-      "name": "Step 3 Note",
+      "id": "sticky-stage-3",
+      "name": "Stage 3: AI Qualification",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [1320, 420]
+      "position": [
+        1750,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Upsert Leads, Hot Alerts & Daily Digest\nUpserts every qualified lead into `Leads` by `url` (no duplicates), sends instant Slack cards for hot low-competition leads (`score >= 8`, `replies <= 3`), and posts a daily run summary.",
+        "height": 640,
+        "width": 620,
+        "color": 7
+      },
+      "id": "sticky-stage-4",
+      "name": "Stage 4: Delivery & Reporting",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2560,
+        120
+      ]
     },
     {
       "parameters": {
@@ -69,128 +97,57 @@
       "name": "Every Day at 9 AM",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [80, 220]
+      "position": [
+        60,
+        280
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manual-leads",
+      "name": "Test Run Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        60,
+        460
+      ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "cfg-queries",
-              "name": "searchQueries",
-              "value": "={{ [\"looking for a photographer\", \"need a photographer\", \"recommend a photographer\"] }}",
-              "type": "array"
-            },
-            {
-              "id": "cfg-datefrom",
-              "name": "dateFrom",
-              "value": "24 hours",
-              "type": "string"
-            },
-            {
-              "id": "cfg-monitor",
-              "name": "monitorName",
-              "value": "n8n-daily-leads",
-              "type": "string"
-            },
-            {
-              "id": "cfg-maxitems",
-              "name": "maxItems",
-              "value": 60,
-              "type": "number"
-            },
-            {
-              "id": "cfg-max-replies",
-              "name": "highPriorityMaxReplies",
-              "value": 3,
-              "type": "number"
-            }
-          ]
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Config",
+          "mode": "name"
         },
         "options": {}
       },
-      "id": "set-search-config",
-      "name": "Set Search Config",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [320, 220]
+      "id": "sheets-read-config",
+      "name": "Read Search Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        300,
+        360
+      ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://api.apify.com/v2/acts/nexuscortex~threads-search-scraper/run-sync-get-dataset-items",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ searchQueries: $json.searchQueries, onlyRequests: true, sort: 'recent', dateFrom: $json.dateFrom, monitorName: $json.monitorName, maxPostsPerQuery: 30, maxItems: $json.maxItems }) }}",
-        "options": {
-          "timeout": 240000
-        }
+        "jsCode": "const rows = $input.all().map((item) => item.json || {});\nconst isEnabled = (val) => {\n  if (val === undefined || val === null || val === '') return true;\n  if (typeof val === 'boolean') return val;\n  return !['false', '0', 'no', 'off'].includes(String(val).trim().toLowerCase());\n};\n\nconst activeRows = rows.filter((row) => String(row.query || '').trim() && isEnabled(row.enabled));\nconst searchQueries = [...new Set(activeRows.map((row) => String(row.query).trim()))];\nconst firstRow = activeRows[0] || {};\n\nconst monitorName = String(firstRow.monitorName || 'n8n-daily-leads').trim();\nconst serviceOffer = String(\n  firstRow.serviceOffer || 'freelance brand photography and product shoots with 48-hour turnaround'\n).trim();\nconst dateFrom = String(firstRow.dateFrom || '24 hours').trim();\nconst maxItems = Math.max(1, Math.min(200, Number(firstRow.maxItems) || 60));\nconst maxPostsPerQuery = Math.max(1, Math.min(100, Number(firstRow.maxPostsPerQuery) || 30));\n\nreturn [\n  {\n    json: {\n      hasActiveQueries: searchQueries.length > 0,\n      searchQueries,\n      monitorName,\n      serviceOffer,\n      dateFrom,\n      maxItems,\n      maxPostsPerQuery,\n      runDate: new Date().toISOString().slice(0, 10),\n    },\n  },\n];"
       },
-      "id": "http-apify-leads",
-      "name": "Search Threads Leads (Apify)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [560, 220]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "cond-is-post",
-              "leftValue": "={{ $json.type }}",
-              "rightValue": "post",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            },
-            {
-              "id": "cond-has-url",
-              "leftValue": "={{ $json.url }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty"
-              }
-            },
-            {
-              "id": "cond-has-text",
-              "leftValue": "={{ $json.text }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "filter-leads-posts",
-      "name": "Keep Valid Lead Posts",
-      "type": "n8n-nodes-base.filter",
-      "typeVersion": 2.2,
-      "position": [800, 220]
-    },
-    {
-      "parameters": {
-        "jsCode": "const maxReplies = $('Set Search Config').first().json.highPriorityMaxReplies ?? 3;\n\nreturn $input.all().map(({ json }) => {\n  const replies = Number(json.replyCount ?? 0);\n  const likes = Number(json.likeCount ?? 0);\n  const isFreshLowCompetition = replies <= maxReplies;\n  const priority = isFreshLowCompetition ? 'High' : (replies <= 10 ? 'Medium' : 'Normal');\n  const cleanText = String(json.text || '').replace(/\\s+/g, ' ').trim();\n\n  return {\n    json: {\n      priority,\n      createdAt: json.createdAt || '',\n      username: json.username || '',\n      text: cleanText,\n      snippet: cleanText.length > 180 ? cleanText.slice(0, 177) + '...' : cleanText,\n      url: json.url || '',\n      requestSignal: json.requestSignal || '',\n      likeCount: likes,\n      replyCount: replies,\n      searchQuery: json.searchQuery || '',\n      isContextLead: Boolean(json.isSearchContext),\n    },\n  };\n});"
-      },
-      "id": "code-score-leads",
-      "name": "Score & Format Lead",
+      "id": "code-build-payload",
+      "name": "Build Apify Payload",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1040, 220]
+      "position": [
+        540,
+        360
+      ]
     },
     {
       "parameters": {
@@ -203,11 +160,11 @@
           },
           "conditions": [
             {
-              "id": "cond-high-priority",
-              "leftValue": "={{ $json.priority }}",
-              "rightValue": "High",
+              "id": "cond-has-queries",
+              "leftValue": "={{ $json.hasActiveQueries }}",
+              "rightValue": true,
               "operator": {
-                "type": "string",
+                "type": "boolean",
                 "operation": "equals"
               }
             }
@@ -216,11 +173,14 @@
         },
         "options": {}
       },
-      "id": "if-high-priority",
-      "name": "Is High-Priority Lead?",
+      "id": "if-has-queries",
+      "name": "Has Active Queries?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [1280, 220]
+      "position": [
+        760,
+        360
+      ]
     },
     {
       "parameters": {
@@ -230,18 +190,241 @@
           "value": "",
           "mode": "id"
         },
-        "text": "={{ `🧵 *New High-Priority Threads Lead* (@${$json.username})\\n*Signal:* ${$json.requestSignal} · *Replies:* ${$json.replyCount}\\n>${$json.snippet}\\n${$json.url}` }}",
-        "otherOptions": {}
+        "text": "={{ `⚠️ *Threads Lead Finder skipped (${$json.runDate})*\\nNo enabled rows were found in the Google Sheets \\`Config\\` tab. Add at least one row with a \\`query\\` and \\`enabled = TRUE\\`.` }}",
+        "otherOptions": {
+          "mrkdwn": true
+        }
       },
-      "id": "slack-alert-lead",
-      "name": "Notify High-Priority Lead (Slack)",
+      "id": "slack-config-error",
+      "name": "Alert Config Error (Slack)",
       "type": "n8n-nodes-base.slack",
-      "typeVersion": 2.2,
-      "position": [1520, 120]
+      "typeVersion": 2.3,
+      "position": [
+        760,
+        540
+      ]
     },
     {
       "parameters": {
-        "operation": "append",
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/nexuscortex~threads-search-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ searchQueries: $json.searchQueries, onlyRequests: true, broadenEmptyQueries: true, includeAuthorProfile: true, sort: 'recent', dateFrom: $json.dateFrom, monitorName: $json.monitorName, maxPostsPerQuery: $json.maxPostsPerQuery, maxItems: $json.maxItems }) }}",
+        "options": {
+          "timeout": 240000
+        }
+      },
+      "id": "http-apify-leads",
+      "name": "Fetch New Threads Leads (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        1040,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "text": "={{ `🚨 *Threads Lead Finder failed*\\n*Monitor:* ${$('Build Apify Payload').first().json.monitorName}\\n*Error:* ${$json.error?.message || $json.message || 'Unknown Apify API error'}` }}",
+        "otherOptions": {
+          "mrkdwn": true
+        }
+      },
+      "id": "slack-scrape-error",
+      "name": "Alert Scrape Error (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1280,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Build Apify Payload').first().json;\nconst seenUrls = new Set();\nconst validLeads = [];\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  if (row.type !== 'post') continue;\n  const url = String(row.url || '').trim();\n  const cleanText = String(row.text || '').replace(/\\s+/g, ' ').trim();\n  if (!url || !cleanText || seenUrls.has(url)) continue;\n  seenUrls.add(url);\n\n  const replyCount = Number(row.replyCount ?? 0);\n  const likeCount = Number(row.likeCount ?? 0);\n  const competitionTier = replyCount <= 3 ? 'Low' : (replyCount <= 10 ? 'Medium' : 'High');\n\n  validLeads.push({\n    json: {\n      _empty: false,\n      date: cfg.runDate,\n      createdAt: row.createdAt || '',\n      username: row.username || '',\n      userFullName: row.userFullName || '',\n      authorFollowerCount: row.authorFollowerCount ?? '',\n      authorBio: String(row.authorBio || '').replace(/\\s+/g, ' ').trim().slice(0, 240),\n      text: cleanText,\n      snippet: cleanText.length > 200 ? cleanText.slice(0, 197) + '...' : cleanText,\n      url,\n      replyCount,\n      likeCount,\n      competitionTier,\n      requestSignal: row.requestSignal || '',\n      searchQuery: row.searchQuery || '',\n      isContextLead: Boolean(row.isSearchContext),\n      matchedVia: row.matchedVia || 'exact',\n    },\n  });\n}\n\nif (validLeads.length === 0) {\n  return [{ json: { _empty: true, date: cfg.runDate, monitorName: cfg.monitorName } }];\n}\n\nreturn validLeads;"
+      },
+      "id": "code-validate-leads",
+      "name": "Validate & Prepare Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-not-empty",
+              "leftValue": "={{ Boolean($json._empty) }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-any-new-leads",
+      "name": "Any New Leads Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        340
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "noop-no-leads",
+      "name": "No New Leads Today",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Service we offer:\n{{ $('Build Apify Payload').first().json.serviceOffer }}\n\nThreads post to evaluate:\n- Author: @{{ $json.username }} ({{ $json.authorFollowerCount || 'unknown' }} followers)\n- Author bio: {{ $json.authorBio || 'none' }}\n- Search query: {{ $json.searchQuery }}\n- Request signal: {{ $json.requestSignal || 'none' }}\n- Replies so far: {{ $json.replyCount }} ({{ $json.competitionTier }} competition)\n- Post text: {{ $json.text }}\n\nEvaluate whether the author is genuinely looking to hire or buy a service matching our offer (not promoting themselves, joking, or sharing news). Score buying intent from 1 to 10, summarize the need, extract location/budget/timeline if stated, and draft a concise, helpful human reply under 240 characters without hard-selling.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You are a B2B and freelance lead-qualification specialist. Use only facts present in the post and author bio. Never invent credentials, prices, or links in the draft reply."
+            }
+          ]
+        },
+        "batching": {
+          "batchSize": 5,
+          "delayBetweenBatches": 1000
+        }
+      },
+      "id": "llm-qualify-leads",
+      "name": "Qualify Lead & Draft Reply",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "onError": "continueRegularOutput",
+      "position": [
+        1800,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "openai-chat-model",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1780,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"isGenuineLead\": true,\n  \"intentScore\": 8,\n  \"buyerNeed\": \"Needs a freelance brand photographer in Austin for a weekend product shoot.\",\n  \"locationOrBudget\": \"Austin, TX; budget not specified\",\n  \"urgency\": \"High\",\n  \"draftReply\": \"Hey! If you are still looking in Austin, I shoot product sessions with a fast turnaround. Happy to share a few relevant examples if helpful.\",\n  \"disqualifyReason\": \"\"\n}"
+      },
+      "id": "structured-output-parser",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1980,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const baseItems = $('Any New Leads Found?').all();\n\nreturn $input.all().map((item, idx) => {\n  const lead = baseItems[idx] ? baseItems[idx].json : {};\n  const ai = item.json && item.json.output && typeof item.json.output === 'object'\n    ? item.json.output\n    : null;\n\n  const parsedScore = ai ? Number(ai.intentScore) : NaN;\n  const hasAi = Number.isFinite(parsedScore);\n  const intentScore = hasAi\n    ? Math.max(1, Math.min(10, Math.round(parsedScore)))\n    : (lead.replyCount <= 3 ? 6 : 5);\n  const isGenuineLead = hasAi ? Boolean(ai.isGenuineLead) : true;\n  const isHot = isGenuineLead && intentScore >= 8 && Number(lead.replyCount ?? 0) <= 3;\n  const priority = isHot ? 'Hot' : (intentScore >= 7 ? 'High' : (intentScore >= 5 ? 'Medium' : 'Low'));\n\n  return {\n    json: {\n      ...lead,\n      isGenuineLead,\n      intentScore,\n      priority,\n      urgency: hasAi ? String(ai.urgency || 'Medium') : 'Medium',\n      buyerNeed: hasAi ? String(ai.buyerNeed || lead.snippet) : lead.snippet,\n      locationOrBudget: hasAi ? String(ai.locationOrBudget || 'Not specified') : 'Not specified',\n      draftReply: hasAi ? String(ai.draftReply || '') : '',\n      disqualifyReason: hasAi ? String(ai.disqualifyReason || '') : '',\n      aiStatus: hasAi ? 'AI scored' : 'Fallback (rule only)',\n      status: 'New',\n    },\n  };\n});"
+      },
+      "id": "code-merge-ai",
+      "name": "Merge Lead & AI Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2120,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-genuine",
+              "leftValue": "={{ $json.isGenuineLead }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-min-score",
+              "leftValue": "={{ $json.intentScore }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "filter-qualified-leads",
+      "name": "Keep Qualified Leads",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        2340,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
         "documentId": {
           "__rl": true,
           "value": "",
@@ -255,24 +438,154 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "priority": "={{ $json.priority }}",
-            "createdAt": "={{ $json.createdAt }}",
-            "username": "={{ $json.username }}",
-            "text": "={{ $json.text }}",
             "url": "={{ $json.url }}",
-            "requestSignal": "={{ $json.requestSignal }}",
-            "likeCount": "={{ $json.likeCount }}",
+            "date": "={{ $json.date }}",
+            "priority": "={{ $json.priority }}",
+            "intentScore": "={{ $json.intentScore }}",
+            "urgency": "={{ $json.urgency }}",
+            "username": "={{ $json.username }}",
+            "authorFollowerCount": "={{ $json.authorFollowerCount }}",
+            "buyerNeed": "={{ $json.buyerNeed }}",
+            "locationOrBudget": "={{ $json.locationOrBudget }}",
+            "draftReply": "={{ $json.draftReply }}",
+            "text": "={{ $json.text }}",
             "replyCount": "={{ $json.replyCount }}",
-            "searchQuery": "={{ $json.searchQuery }}"
-          }
+            "likeCount": "={{ $json.likeCount }}",
+            "requestSignal": "={{ $json.requestSignal }}",
+            "searchQuery": "={{ $json.searchQuery }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [
+            "url"
+          ],
+          "schema": [
+            { "id": "url", "displayName": "url", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "date", "displayName": "date", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "priority", "displayName": "priority", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "intentScore", "displayName": "intentScore", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "urgency", "displayName": "urgency", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "username", "displayName": "username", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "authorFollowerCount", "displayName": "authorFollowerCount", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "buyerNeed", "displayName": "buyerNeed", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "locationOrBudget", "displayName": "locationOrBudget", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "draftReply", "displayName": "draftReply", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "text", "displayName": "text", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "replyCount", "displayName": "replyCount", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "likeCount", "displayName": "likeCount", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "requestSignal", "displayName": "requestSignal", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "searchQuery", "displayName": "searchQuery", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "status", "displayName": "status", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true }
+          ]
         },
         "options": {}
       },
-      "id": "sheets-append-leads",
-      "name": "Append Lead to Google Sheets",
+      "id": "sheets-upsert-leads",
+      "name": "Upsert Lead to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [1280, 340]
+      "position": [
+        2620,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-hot-score",
+              "leftValue": "={{ $json.intentScore }}",
+              "rightValue": 8,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "cond-low-replies",
+              "leftValue": "={{ $json.replyCount }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-hot-lead",
+      "name": "Is Hot Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2620,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "text": "={{ `🔥 *Hot Threads Lead* (Score ${$json.intentScore}/10 · ${$json.replyCount} replies)\\n*Author:* @${$json.username} (${$json.authorFollowerCount || 'N/A'} followers)\\n*Need:* ${$json.buyerNeed}\\n*Details:* ${$json.locationOrBudget}\\n*Post:* ${$json.url}\\n*Draft reply:*\\n>${$json.draftReply || '(AI draft unavailable — review post directly)'}` }}",
+        "otherOptions": {
+          "mrkdwn": true
+        }
+      },
+      "id": "slack-hot-lead",
+      "name": "Alert Hot Lead with Draft Reply",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2880,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((i) => i.json);\nconst cfg = $('Build Apify Payload').first().json;\nconst totalScraped = $('Any New Leads Found?').all().length;\nconst hotCount = items.filter((l) => l.priority === 'Hot').length;\nconst topLeads = [...items]\n  .sort((a, b) => (b.intentScore - a.intentScore) || (a.replyCount - b.replyCount))\n  .slice(0, 3)\n  .map((l, idx) => `${idx + 1}. [${l.intentScore}/10, ${l.replyCount} replies] @${l.username}: ${l.buyerNeed} — ${l.url}`);\n\nconst digestText = [\n  `🧵 *Daily Threads Lead Digest (${cfg.runDate})*`,\n  `*Monitor:* \\`${cfg.monitorName}\\` · *Scraped:* ${totalScraped} · *Qualified:* ${items.length} · *Hot:* ${hotCount}`,\n  topLeads.length ? `*Top leads:*\\n${topLeads.join('\\n')}` : 'No qualified leads met the score threshold today.',\n].join('\\n');\n\nreturn [{ json: { digestText, totalScraped, qualifiedCount: items.length, hotCount } }];"
+      },
+      "id": "code-daily-digest",
+      "name": "Build Daily Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2620,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "text": "={{ $json.digestText }}",
+        "otherOptions": {
+          "mrkdwn": true
+        }
+      },
+      "id": "slack-daily-digest",
+      "name": "Send Daily Lead Digest",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2880,
+        580
+      ]
     }
   ],
   "connections": {
@@ -280,72 +593,197 @@
       "main": [
         [
           {
-            "node": "Set Search Config",
+            "node": "Read Search Config",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Set Search Config": {
+    "Test Run Manually": {
       "main": [
         [
           {
-            "node": "Search Threads Leads (Apify)",
+            "node": "Read Search Config",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Search Threads Leads (Apify)": {
+    "Read Search Config": {
       "main": [
         [
           {
-            "node": "Keep Valid Lead Posts",
+            "node": "Build Apify Payload",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Keep Valid Lead Posts": {
+    "Build Apify Payload": {
       "main": [
         [
           {
-            "node": "Score & Format Lead",
+            "node": "Has Active Queries?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Score & Format Lead": {
+    "Has Active Queries?": {
       "main": [
         [
           {
-            "node": "Is High-Priority Lead?",
+            "node": "Fetch New Threads Leads (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Config Error (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch New Threads Leads (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Validate & Prepare Leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Scrape Error (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Prepare Leads": {
+      "main": [
+        [
+          {
+            "node": "Any New Leads Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any New Leads Found?": {
+      "main": [
+        [
+          {
+            "node": "Qualify Lead & Draft Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No New Leads Today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Qualify Lead & Draft Reply",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Qualify Lead & Draft Reply",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qualify Lead & Draft Reply": {
+      "main": [
+        [
+          {
+            "node": "Merge Lead & AI Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Lead & AI Score": {
+      "main": [
+        [
+          {
+            "node": "Keep Qualified Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Qualified Leads": {
+      "main": [
+        [
+          {
+            "node": "Upsert Lead to Google Sheets",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Append Lead to Google Sheets",
+            "node": "Is Hot Lead?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Daily Digest",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Is High-Priority Lead?": {
+    "Is Hot Lead?": {
       "main": [
         [
           {
-            "node": "Notify High-Priority Lead (Slack)",
+            "node": "Alert Hot Lead with Draft Reply",
             "type": "main",
             "index": 0
           }
         ],
         []
+      ]
+    },
+    "Build Daily Digest": {
+      "main": [
+        [
+          {
+            "node": "Send Daily Lead Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
